@@ -1,3 +1,14 @@
+## Sessão de continuidade — 2026-11-29 (auditoria de estado da PR Screen API)
+
+- **Objetivo:** confirmar o estado mais recente antes de qualquer alteração técnica e impedir que a CI/artefactos sejam confundidos com validação do jogo.
+- **Branch e base:** `compat/fabric-screen-api-26.2` está 74 commits à frente e 0 atrás de `main` no momento da comparação. A PR [#30](https://github.com/GafiPro/GafiLoader/pull/30) permanece aberta em draft; a PR #29 continua independente. Não alterei nem integrei nenhuma delas.
+- **CI confirmada nesta sessão:** a run [906](https://github.com/GafiPro/GafiLoader/actions/runs/45803383820), associada ao commit `3d07dadf507a9e4e5a73b03de99d8e3befe19328`, terminou com conclusão `success`. O registo anterior descreve Ubuntu build/test e Windows build/test, app image, WiX, instalador e uploads. Isto confirma o pipeline daquele commit, não o runtime do Minecraft.
+- **Artefactos:** o registo aponta os artefactos da run 906 com expiração em **2026-11-29**. Não os tratei como release permanente nem aleguei que foram instalados ou executados nesta sessão.
+- **Revisão estática desta sessão:** confirmei a existência do adapter dedicado `LegacyFabricScreenApiAdapter`, os testes específicos para os dois Mixins/handlers e a mudança do bootstrap/transformer que o invoca. A abordagem continua a gerar cópias staged em `.gafiloader/compat-mods`; não satisfaz ainda a meta runtime-only.
+- **Validação runtime:** permanece ausente. Não foi fornecido nesta sessão um novo `latest.log`, `gafiloader-preflight.log`, JAR original/staged atual ou confirmação de chegada ao menu e comportamento dos eventos Screen. Logo, a compatibilidade da Fabric API 0.141.6+1.21.11 com Minecraft 26.2 continua **não demonstrada**.
+- **Alterações desta sessão:** apenas este registo de estado na branch experimental. Nenhum código, perfil, mod, save ou artefacto local foi alterado.
+- **Execução:** não há checkout/JDK/cliente Minecraft local disponível através da sessão GitHub remota; não executei Gradle nem simulei testes.
+- **Próximo passo concreto:** obter `latest.log` e `logs/gafiloader-preflight.log` de um arranque feito com o artefacto atualizado; se não arrancar, inspecionar o primeiro erro fatal e a Mixin staged correspondente. Se chegar ao menu, validar mudança de ecrã, remoção, tick, loading e shutdown antes de promover a PR.
 ## Sessão de desenvolvimento — 2026-11-27 (verificação CI e continuidade da Screen API)
 
 - **Objetivo:** recuperar o estado real após a última sessão, confirmar a validação mais recente da PR #30 e atualizar o registo persistente sem confundir CI com runtime.
