@@ -5,6 +5,19 @@
 > Repositório: https://github.com/GafiPro/GafiLoader
 > Branch principal: `main`
 
+## Auditoria de continuidade — 2026-12-01 (Screen API / estado remoto)
+
+- **Objetivo:** retomar o bloqueio runtime mais recente antes de qualquer alteração ASM, confirmar a cabeça atual de `main` e procurar evidência adicional que permita uma adaptação segura.
+- **Estado do repositório:** a branch por defeito continua a ser `main`. O commit mais recente observado é `6bd4cef9cdee2ededde8518f5edd19e11cd657b7` (alteração documental de 2026-11-02); não foi encontrada implementação posterior para a Screen API. Os ficheiros-base `PROJECT_STATUS.md`, `README.md`, `build.gradle`, `settings.gradle`, `LaunchBootstrap`, `LegacyMixinBytecodeAdapter`, `LegacyModCompatibilityTransformer`, testes e workflow foram reconsultados.
+- **Log mais recente recuperado da Library:** `Texto colado(8).txt`, criado em 2026-11-02 12:50 UTC. Confirma Minecraft 26.2, Fabric Loader 0.19.5, Fabric API 0.141.6+1.21.11, a mensagem `Dependencies overridden for fabric-api` e o carregamento de 48 mods. Portanto, a rejeição inicial do gate de versão não é o bloqueio deste arranque.
+- **Falha reproduzida no log:** `fabric-screen-api-v1.mixins.json:MinecraftMixin` falha no target `net.minecraft.client.Minecraft` porque o campo `screen` não existe. O mesmo log contém numerosos targets/classes de 1.21.11 que já não existem em 26.2 (por exemplo, classes antigas de render/model/gui). Isto demonstra que o próximo obstáculo é uma migração de API/Mixin mais ampla, não um único nome de campo.
+- **Verificação independente de API:** a documentação/mappings públicos de 26.2 mostram o estado e operações de ecrã em `net.minecraft.client.gui.GuiManager` (nome histórico `Gui`), com `screen()` e `setScreen(Screen)`; referência consultada: https://mappings.relativitymc.org/26.2/net/minecraft/client/gui/GuiManager.html. A fonte de Fabric Screen API 1.21.11 confirma eventos de remoção/tick e callbacks que dependem do ecrã: https://maven.fabricmc.net/docs/fabric-api-0.141.4%2B1.21.11/net/fabricmc/fabric/api/client/screen/v1/ScreenEvents.html.
+- **Decisão:** não adicionar um remapeamento global de `Minecraft.screen` para `Minecraft.gui`. Os owners e descritores mudaram, e os métodos da Mixin original pertencem potencialmente a dois targets diferentes; um alias de campo não preservaria a semântica nem faria os injectors acertarem. A adaptação exige inspecionar o JAR real/staged e dividir ou reorientar seletivamente as Mixin(s), com testes de bytecode.
+- **Ficheiros alterados nesta sessão:** apenas este registo; nenhum código ou JAR foi alterado. Commit documental criado nesta execução.
+- **Validação:** inspeção remota estática e leitura do log existente. Não foi possível executar Gradle, CI ou Minecraft neste ambiente; nenhum teste de runtime foi executado.
+- **Em aberto:** obter o JAR original e o staged da Fabric API 0.141.6+1.21.11, o preflight log correspondente e confirmar a implementação exata de cada callback/target no bytecode 26.2. Os avisos de targets ausentes indicam que o crash da Screen API pode não ser o único bloqueio após a primeira correção.
+- **Próximos passos:** (1) extrair e comparar `fabric-screen-api-v1.jar` original/staged e `MinecraftMixin.class`; (2) mapear em 26.2 os owners/descritores de `setScreen`, `tick`, `destroy`, `doWorldLoad` e `gameThread`; (3) desenhar uma transformação específica, sem alterar o JAR original; (4) criar teste de integração para o módulo aninhado e verificar bytes do original; (5) executar CI e solicitar novo log apenas após artefacto validado.
+
 ## Atualização de diagnóstico — 2026-11-02 (Fabric Screen API)
 
 - **Objetivo:** investigar o novo crash reportado pelo utilizador, distinguindo a falha de dependências de uma incompatibilidade Mixin em runtime.
