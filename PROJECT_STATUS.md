@@ -1,3 +1,19 @@
+## Verificação de continuidade — 2026-12-20 (retry CI 930 concluído)
+
+- **Objetivo:** fechar a verificação pendente da repetição dos jobs falhados da run 930, sem confundir falha transitória de dependências com regressão do projeto.
+- **Estado inicial:** o registo anterior documentava HTTP 429 do Maven Central no job Ubuntu e deixava o retry pendente.
+- **Evidência nova:** a consulta atual aos jobs da run [930](https://github.com/GafiPro/GafiLoader/actions/runs/50277986179) devolve ambos os jobs concluídos com sucesso na tentativa mais recente. Ubuntu: passo `./gradlew --no-daemon "-Pproject_version=0.1.$GITHUB_RUN_NUMBER" clean test build` concluído com sucesso. Windows: `gradlew.bat ... clean test installDist`, app image com runtime, verificação WiX, instalador EXE e upload dos dois artefactos concluídos com sucesso.
+- **Conclusão:** a repetição recuperou a falha transitória de resolução HTTP 429. A run 930 está agora verde nos dois jobs. Isto confirma os testes/build e o empacotamento cobertos pela CI no commit `0153e8c9e0bf6104dac498883911620d65177638`; não demonstra arranque nem compatibilidade funcional do Minecraft 26.2.
+- **Revisão P0:** a leitura atual de `LaunchBootstrap.java`, `LegacyDependencyOverrideGenerator.java`, `LegacyMinecraftVersionDetector.java`, `LegacyDependencyOverrideGeneratorTest.java` e do workflow mantém a conclusão anterior: o bootstrap prepara overrides antes de delegar para `KnotClient.main`; o gerador percorre JARs externos/aninhados e tem testes sintéticos de agregador Fabric API; o detector usa a dependência Minecraft explícita como autoridade e o sufixo de versão como fallback quando essa dependência não existe. Estes testes não substituem a inspeção do JAR real e do gameDir do utilizador.
+- **Screen API / risco arquitetural:** as PRs #29 e #30 continuam abertas. A PR #29 declara que a solução atual carrega cópias transformadas em `.gafiloader/compat-mods`, pelo que ainda não satisfaz o requisito final runtime-only. A PR #30 continua draft e não prova equivalência semântica dos hooks. Nenhuma foi integrada.
+- **Decisão:** não alterar código de produção nem dependências nesta sessão. O retry bem-sucedido elimina a incerteza da CI, mas não fornece os logs/JARs do arranque que identificam o hook Screen incompatível. Não foi executado Gradle localmente nem iniciado Minecraft nesta sessão remota.
+- **Ficheiros alterados:** apenas este `PROJECT_STATUS.md`, com esta entrada no topo. Nenhum JAR original, mundo, save, configuração pessoal ou perfil vanilla foi alterado.
+- **Em aberto:** (1) obter `logs/latest.log` e `logs/gafiloader-preflight.log` do mesmo arranque; (2) obter JSON efetivo `config/fabric_loader_dependencies.json`, versão/JAR do Fabric Loader, JAR original da Fabric API e cópia staged; (3) comparar hashes SHA-256 e confirmar ausência de carregamento duplicado; (4) validar hooks Screen no cliente 26.2; (5) avaliar separadamente a abordagem runtime-only da PR #10, sem importar a branch antiga em bloco.
+- **Próximos passos por prioridade:** 1. Recolher os dois logs, JSON efetivo, versão/JAR de Loader e hashes dos JARs original/staged do mesmo arranque. 2. Usar a primeira exceção fatal e a classe Mixin efetivamente carregada para escolher um teste de regressão do hook. 3. Comparar a arquitetura runtime-only proposta na PR #10 com o main atual e com os seus testes CI antes de qualquer integração.
+- **Informação necessária para validação runtime:** os dois logs, `fabric_loader_dependencies.json`, JAR/versão de Fabric Loader, `fabric-api-0.141.6+1.21.11.jar`, cópia staged correspondente, hashes SHA-256 de ambos e JAR cliente 26.2. Remover tokens e dados de conta antes de partilhar.
+
+---
+
 ## Auditoria de continuidade — 2026-12-19 (main / CI 930 / diagnóstico de falha transitória Maven Central)
 
 - **Objetivo:** confirmar a cabeça atual de `main`, inspecionar a CI mais recente e separar falhas do projeto de falhas externas de resolução de dependências.
